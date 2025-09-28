@@ -1,0 +1,82 @@
+{ 
+ clear; \
+ echo -e "* Kubernetes Status *\n"; \
+ kubectl get --raw=/healthz?verbose; \
+ kubectl version; \
+ kubectl get nodes; \
+ kubectl cluster-info
+} | grep -z 'Ready\| ok\|passed\|running'
+
+to check kubernetes running status
+Helm package manager used for installating applications on kubernetes.
+
+helm version --short
+v3.17.1+g980d8ac
+
+kubernetes cluster Deployments:
+
+controlplane:~$ kubectl apply -f echoserver.yaml
+deployment.apps/hello created
+
+controlplane:~$ cat echoserver.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    run: hello
+  name: hello
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      run: hello
+  template:
+    metadata:
+      labels:
+        run: hello
+    spec:
+      containers:
+      - image: registry.k8s.io/echoserver:1.10
+        name: hello
+        ports:
+        - containerPort: 8080
+
+
+useing this command you can get info about deployments and pods.
+kubectl get deployments,pods
+NAME                    READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/hello   1/1     1            1           81s
+
+NAME                        READY   STATUS    RESTARTS   AGE
+pod/hello-768bb8f88-ccjc4   1/1     Running   0          81s
+
+
+we need a service to access this .
+step:3
+
+kubectl expose deployment hello --type=NodePort
+kubectl get service hello
+
+to change the random port to fixed value:
+kubectl patch service hello --type='json' --patch='[{"op":"replace","path":"/spec/ports/0/nodeport","value":31001}]'
+
+Service node port is adjusted.
+
+kubectl describe service hello
+Name:                     hello
+Namespace:                default
+Labels:                   run=hello
+Annotations:              <none>
+Selector:                 run=hello
+Type:                     NodePort
+IP Family Policy:         SingleStack
+IP Families:              IPv4
+IP:                       10.105.67.36
+IPs:                      10.105.67.36
+Port:                     <unset>  8080/TCP
+TargetPort:               8080/TCP
+NodePort:                 <unset>  31001/TCP
+Endpoints:                10.244.1.9:8080
+Session Affinity:         None
+External Traffic Policy:  Cluster
+Internal Traffic Policy:  Cluster
